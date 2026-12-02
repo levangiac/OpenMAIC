@@ -6,8 +6,8 @@
  * unavailable states, the notices for what only the server configures, the
  * write-only API key field, and saving a provider from a service panel.
  */
-import { useState, type ReactNode } from 'react';
-import { AlertCircle, Eye, EyeOff, Loader2, LockKeyhole, RefreshCw, Server } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AlertCircle, CheckCircle2, Loader2, LockKeyhole, RefreshCw, Server } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,7 @@ import type {
   SlotView,
 } from '@/lib/model-settings/client';
 import { findSlot } from '@/lib/model-settings/client';
+import { normalizeSecretInput } from '@/lib/model-settings/secret-input';
 import { useModelSettings } from '@/lib/model-settings/use-model-settings';
 import {
   assignmentsForNewProvider,
@@ -33,6 +34,8 @@ import {
 } from '@/lib/model-settings/services';
 import { canAddService } from '@/lib/model-settings/shape';
 import { cn } from '@/lib/utils';
+
+import { SecretInput } from './secret-input';
 
 export type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -171,10 +174,16 @@ export function CredentialStorageHint() {
   );
 }
 
+/** How long "Key saved" stays before the field shows the stored key again. */
+const KEY_SAVED_FLASH_MS = 2500;
+
+type KeyPhase = 'idle' | 'saving' | 'saved' | 'refused';
+
 /**
  * A write-only API key: the stored key is never shown, only its mask. Typing
- * a key and leaving the field (or pressing Enter) saves it; "Remove key"
- * removes the stored one.
+ * a key and leaving the field (or pressing Enter) saves it, and the line under
+ * the field says what happened: saving, saved, or not saved (the key stays in
+ * the field to fix). "Remove key" removes the stored one.
  */
 export function ApiKeyField({
   provider,
@@ -200,71 +209,108 @@ export function ApiKeyField({
 }) {
   const { t } = useI18n();
   const [value, setValue] = useState('');
-  const [show, setShow] = useState(false);
+  const [phase, setPhase] = useState<KeyPhase>('idle');
+  // Enter and the blur that follows it must not save the same key twice.
+  const saving = useRef(false);
+  const flash = useRef<ReturnType<typeof setTimeout> | null>(null);
   const key = provider?.key;
   const stored = !!key?.set && !key.unreadable;
 
+  useEffect(
+    () => () => {
+      if (flash.current) clearTimeout(flash.current);
+    },
+    [],
+  );
+
   const commit = async () => {
-    const trimmed = value.trim();
-    if (!trimmed) return;
-    // Only a key the server took leaves the field; a refused one stays to fix.
-    if (await onSave(trimmed)) setValue('');
+    const trimmed = normalizeSecretInput(value);
+    if (!trimmed || saving.current) return;
+    saving.current = true;
+    setPhase('saving');
+    try {
+      // Only a key the server took leaves the field; a refused one stays to fix.
+      if (await onSave(trimmed)) {
+        setValue('');
+        setPhase('saved');
+        if (flash.current) clearTimeout(flash.current);
+        flash.current = setTimeout(() => setPhase('idle'), KEY_SAVED_FLASH_MS);
+      } else {
+        setPhase('refused');
+      }
+    } catch {
+      setPhase('refused');
+    } finally {
+      saving.current = false;
+    }
   };
+
+  const message =
+    phase === 'saving' ? (
+      <span className="inline-flex items-center gap-1 text-muted-foreground">
+        <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+        {t(`${SC}.keySaving`)}
+      </span>
+    ) : phase === 'refused' ? (
+      <span className="text-destructive">{t(`${SC}.keyNotSaved`)}</span>
+    ) : phase === 'saved' ? (
+      <span className="inline-flex items-center gap-1 text-green-700 dark:text-green-400">
+        <CheckCircle2 className="size-3" aria-hidden="true" />
+        {t(`${SC}.keySaved`)}
+      </span>
+    ) : key?.unreadable ? (
+      <span className="text-amber-600 dark:text-amber-400">{t(`${SC}.keyUnreadable`)}</span>
+    ) : stored ? (
+      <span className="text-muted-foreground">
+        {t(`${SC}.keyStored`, { mask: key?.mask ?? '' })}
+      </span>
+    ) : null;
+  const removable = stored && !!onRemove && phase !== 'saving';
 
   return (
     <div className="space-y-1.5">
       <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Input
-            name={name}
-            aria-label={name}
-            type={show ? 'text' : 'password'}
-            autoComplete="new-password"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder={
-              stored
-                ? t(`${SC}.keyStoredPlaceholder`, { mask: key?.mask ?? '' })
-                : (placeholder ?? t('settings.enterApiKey'))
-            }
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onBlur={() => void commit()}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') void commit();
-            }}
-            disabled={disabled}
-            className={cn('h-8 pr-8', inputClassName)}
-          />
-          <button
-            type="button"
-            onClick={() => setShow(!show)}
-            aria-label={t(show ? `${SC}.hideKey` : `${SC}.showKey`)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-          >
-            {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
-        </div>
+        <SecretInput
+          name={name}
+          aria-label={name}
+          aria-invalid={phase === 'refused' || undefined}
+          placeholder={
+            stored
+              ? t(`${SC}.keyStoredPlaceholder`, { mask: key?.mask ?? '' })
+              : (placeholder ?? t('settings.enterApiKey'))
+          }
+          value={value}
+          onValueChange={(next) => {
+            setValue(next);
+            if (phase === 'refused') setPhase('idle');
+          }}
+          onBlur={() => void commit()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') void commit();
+          }}
+          disabled={disabled}
+          wrapperClassName="flex-1"
+          className={cn('h-8', inputClassName)}
+        />
         {children}
       </div>
-      {key?.unreadable ? (
-        <p className="text-xs text-amber-600 dark:text-amber-400">{t(`${SC}.keyUnreadable`)}</p>
-      ) : stored ? (
-        <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-          <span>{t(`${SC}.keyStored`, { mask: key?.mask ?? '' })}</span>
-          {onRemove && (
-            <button
-              type="button"
-              onClick={() => void onRemove()}
-              disabled={disabled}
-              className="rounded-sm text-destructive underline-offset-2 hover:underline"
-            >
-              {t(`${SC}.removeKey`)}
-            </button>
-          )}
-        </p>
-      ) : null}
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex flex-wrap items-center gap-x-2 text-xs empty:hidden"
+      >
+        {message}
+        {removable && (
+          <button
+            type="button"
+            onClick={() => void onRemove?.()}
+            disabled={disabled}
+            className="rounded-sm text-destructive underline-offset-2 hover:underline"
+          >
+            {t(`${SC}.removeKey`)}
+          </button>
+        )}
+      </div>
       <CredentialStorageHint />
     </div>
   );

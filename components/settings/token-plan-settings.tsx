@@ -17,12 +17,9 @@
 import { useState, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
   ChevronDown,
   ExternalLink,
-  Eye,
-  EyeOff,
   Globe,
   KeyRound,
   Layers,
@@ -48,6 +45,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useI18n } from '@/lib/hooks/use-i18n';
+import { SecretInput } from './secret-input';
 import { cn } from '@/lib/utils';
 import { useChatGPTPlanStatus } from '@/lib/chatgpt-plan/client';
 import { CHATGPT_PLAN_PROVIDER_ID } from '@/lib/chatgpt-plan/shared';
@@ -459,7 +457,6 @@ export function TokenPlanSettings({
   const plans = [...connected, ...available];
   const [selectedId, setSelectedId] = useState<string>(plans[0]?.id ?? '');
   const [apiKey, setApiKey] = useState('');
-  const [showKey, setShowKey] = useState(false);
   const [editingKey, setEditingKey] = useState(false);
   const [saving, setSaving] = useState(false);
   const [disconnectOpen, setDisconnectOpen] = useState(false);
@@ -717,26 +714,14 @@ export function TokenPlanSettings({
     >
       {/* Field and its commit share one row; the button never owns a line. */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-0 flex-1 basis-40">
-          <Input
-            type={showKey ? 'text' : 'password'}
-            autoComplete="new-password"
-            spellCheck={false}
-            aria-label={t(`${tp}.apiKey`)}
-            placeholder={plan.apiKeyPlaceholder ?? 'sk-...'}
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            className="h-9 bg-background pr-8"
-          />
-          <button
-            type="button"
-            onClick={() => setShowKey(!showKey)}
-            aria-label={t(`${tp}.apiKey`)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-          >
-            {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
-        </div>
+        <SecretInput
+          aria-label={t(`${tp}.apiKey`)}
+          placeholder={plan.apiKeyPlaceholder ?? 'sk-...'}
+          value={apiKey}
+          onValueChange={setApiKey}
+          wrapperClassName="min-w-0 flex-1 basis-40"
+          className="h-9 bg-background"
+        />
         <Button type="submit" size="sm" className="shrink-0" disabled={!apiKey.trim() || saving}>
           {t(updating ? `${tp}.updateKey` : `${tp}.saveKey`)}
         </Button>

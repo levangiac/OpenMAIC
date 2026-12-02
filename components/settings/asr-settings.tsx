@@ -16,11 +16,11 @@ import { resolveASRLanguage, useSettingsStore } from '@/lib/store/settings';
 import { ASR_PROVIDERS } from '@/lib/audio/constants';
 import { regionalEndpointTemplate } from '@/lib/config/official-endpoints';
 import type { ASRProviderId } from '@/lib/audio/types';
-import { Mic, MicOff, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Mic, MicOff, Loader2 } from 'lucide-react';
 import { createLogger } from '@/lib/logger';
 import { normalizeASRUploadAudio } from '@/lib/audio/wav-utils';
 import { modelChange, modelRef } from '@/lib/model-settings/edit';
+import { ConnectionTestNotice } from './connection-test-notice';
 import {
   ApiKeyField,
   EndpointServerOnlyHint,
@@ -267,23 +267,7 @@ export function ASRSettings({ view, apply, entry }: ServicePanelProps) {
         </div>
       )}
 
-      {testMessage && (
-        <div
-          className={cn(
-            'rounded-lg p-3 text-sm overflow-hidden',
-            testStatus === 'success' &&
-              'bg-green-50 text-green-700 border border-green-200 dark:bg-green-950/50 dark:text-green-400 dark:border-green-800',
-            testStatus === 'error' &&
-              'bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/50 dark:text-red-400 dark:border-red-800',
-          )}
-        >
-          <div className="flex items-start gap-2 min-w-0">
-            {testStatus === 'success' && <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />}
-            {testStatus === 'error' && <XCircle className="h-4 w-4 mt-0.5 shrink-0" />}
-            <p className="flex-1 min-w-0 break-all">{testMessage}</p>
-          </div>
-        </div>
-      )}
+      <ConnectionTestNotice status={testStatus} message={testMessage} />
 
       {/* Model: the workspace's speech recognition model while this service is in use. */}
       {asrProvider?.models?.length > 0 && entry.state !== 'server-only' && (

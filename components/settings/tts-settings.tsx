@@ -12,7 +12,7 @@ import {
   getManuallySelectableTTSModels,
 } from '@/lib/audio/constants';
 import type { BuiltInTTSProviderId } from '@/lib/audio/types';
-import { Volume2, Loader2, CheckCircle2, XCircle, Eye, EyeOff } from 'lucide-react';
+import { Volume2, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { createLogger } from '@/lib/logger';
 import { useTTSPreview } from '@/lib/audio/use-tts-preview';
@@ -26,6 +26,8 @@ import { assignService, entryConfigured } from '@/lib/model-settings/services';
 import { regionalEndpointTemplate } from '@/lib/config/official-endpoints';
 import { QwenVoiceCloneManager, VoxCPMVoiceManager } from './tts-voice-managers';
 import { MiniMaxVoiceManager } from './minimax-voice-manager';
+import { ConnectionTestNotice } from './connection-test-notice';
+import { SecretInput } from './secret-input';
 import { TTSSpeedField } from './tts-speed-field';
 import {
   ApiKeyField,
@@ -50,7 +52,6 @@ function DoubaoKeyFields({ onSave }: { onSave: (key: string) => Promise<unknown>
   const { t } = useI18n();
   const [appId, setAppId] = useState('');
   const [accessKey, setAccessKey] = useState('');
-  const [show, setShow] = useState(false);
   const commit = async () => {
     if (!appId.trim() || !accessKey.trim()) return;
     // Cleared only once the server took the key.
@@ -61,29 +62,15 @@ function DoubaoKeyFields({ onSave }: { onSave: (key: string) => Promise<unknown>
   const field = (label: string, value: string, set: (value: string) => void, name: string) => (
     <div className="space-y-2">
       <Label className="text-sm">{label}</Label>
-      <div className="relative">
-        <Input
-          name={name}
-          aria-label={name}
-          type={show ? 'text' : 'password'}
-          autoComplete="new-password"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder={t('settings.enterApiKey')}
-          value={value}
-          onChange={(e) => set(e.target.value)}
-          onBlur={() => void commit()}
-          className="font-mono text-sm pr-10"
-        />
-        <button
-          type="button"
-          onClick={() => setShow(!show)}
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-        >
-          {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-        </button>
-      </div>
+      <SecretInput
+        name={name}
+        aria-label={name}
+        placeholder={t('settings.enterApiKey')}
+        value={value}
+        onValueChange={set}
+        onBlur={() => void commit()}
+        className="font-mono text-sm pr-10"
+      />
     </div>
   );
   return (
@@ -346,23 +333,7 @@ export function TTSSettings({ view, apply, entry }: ServicePanelProps) {
         </>
       )}
 
-      {testMessage && (
-        <div
-          className={cn(
-            'rounded-lg p-3 text-sm overflow-hidden',
-            testStatus === 'success' &&
-              'bg-green-50 text-green-700 border border-green-200 dark:bg-green-950/50 dark:text-green-400 dark:border-green-800',
-            testStatus === 'error' &&
-              'bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/50 dark:text-red-400 dark:border-red-800',
-          )}
-        >
-          <div className="flex items-start gap-2 min-w-0">
-            {testStatus === 'success' && <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />}
-            {testStatus === 'error' && <XCircle className="h-4 w-4 mt-0.5 shrink-0" />}
-            <p className="flex-1 min-w-0 break-all">{testMessage}</p>
-          </div>
-        </div>
-      )}
+      <ConnectionTestNotice status={testStatus} message={testMessage} />
 
       {/* Available Models */}
       {manuallySelectableModels.length > 0 && !isVoxCPM && (

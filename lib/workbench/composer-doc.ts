@@ -13,7 +13,14 @@
  * rather than arithmetic. A chip is one token of the document and its whole text
  * in the string; an offset inside a chip's text lands after the chip.
  */
-import { DOMSerializer, Fragment, Schema, Slice, type Node } from 'prosemirror-model';
+import {
+  DOMSerializer,
+  Fragment,
+  Schema,
+  Slice,
+  type DOMOutputSpec,
+  type Node,
+} from 'prosemirror-model';
 import { TextSelection, type EditorState, type Transaction } from 'prosemirror-state';
 
 import { composerChipIconSpec, type ComposerChipIcon } from './composer-chip-icons';
@@ -147,8 +154,10 @@ export function plainOfSlice(slice: Slice): string {
 export const composerClipboardSerializer = new DOMSerializer(
   {
     paragraph: () => ['p', 0],
-    text: (node) => node.text!,
-    chip: (node) => node.attrs.text as string,
+    // A bare string still serializes to a text node at runtime; prosemirror-model
+    // 1.25.5+ only dropped it from the DOMOutputSpec type.
+    text: (node) => node.text! as unknown as DOMOutputSpec,
+    chip: (node) => node.attrs.text as unknown as DOMOutputSpec,
   },
   {},
 );

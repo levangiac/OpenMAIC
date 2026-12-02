@@ -3,10 +3,10 @@
 import { useState, type ReactNode } from 'react';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Loader2, CheckCircle2, XCircle, Zap } from 'lucide-react';
+import { Loader2, Zap } from 'lucide-react';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import type { CatalogueModel } from '@/lib/config/provider-presets';
-import { cn } from '@/lib/utils';
+import { ConnectionTestNotice } from './connection-test-notice';
 import {
   ApiKeyField,
   EndpointServerOnlyHint,
@@ -122,23 +122,7 @@ export function MediaServicePanel({
                 )}
               </Button>
             </ApiKeyField>
-            {testMessage && (
-              <div
-                className={cn(
-                  'rounded-lg p-3 text-sm overflow-hidden',
-                  testStatus === 'success' &&
-                    'bg-green-50 text-green-700 border border-green-200 dark:bg-green-950/50 dark:text-green-400 dark:border-green-800',
-                  testStatus === 'error' &&
-                    'bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/50 dark:text-red-400 dark:border-red-800',
-                )}
-              >
-                <div className="flex items-start gap-2 min-w-0">
-                  {testStatus === 'success' && <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />}
-                  {testStatus === 'error' && <XCircle className="h-4 w-4 mt-0.5 shrink-0" />}
-                  <p className="flex-1 min-w-0 break-all">{testMessage}</p>
-                </div>
-              </div>
-            )}
+            <ConnectionTestNotice status={testStatus} message={testMessage} />
           </div>
 
           {/* Base URL: the service's own endpoint; another one is the server's to set. */}

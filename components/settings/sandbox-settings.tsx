@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { sandboxRequest } from '@/components/sandbox/client';
 import type { SandboxSettingsFields, SandboxSettingsView } from '@/lib/sandbox/settings';
+import { SecretInput } from './secret-input';
 import { CredentialStorageHint } from './server-settings';
 
 const URL = '/api/sandbox/settings';
@@ -154,14 +155,12 @@ export function SandboxSettings() {
               <label htmlFor="sandbox-key" className="text-sm font-medium">
                 API Key
               </label>
-              <Input
+              <SecretInput
                 id="sandbox-key"
-                type="password"
-                autoComplete="new-password"
                 value={apiKey}
                 placeholder={tr(view.keySet ? 'keyStored' : 'keyMissing')}
-                onChange={(e) => {
-                  setApiKey(e.target.value);
+                onValueChange={(value) => {
+                  setApiKey(value);
                   setSaved(false);
                 }}
               />

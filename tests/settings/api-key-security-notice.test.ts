@@ -21,7 +21,13 @@ describe('credential security notices', () => {
       .map((entry) => resolve(entry.parentPath, entry.name));
     for (const file of files) {
       const source = readFileSync(file, 'utf8');
-      if (!/type\s*=\s*(?:["']password["']|\{[^}]*["']password["'][^}]*\})/.test(source)) continue;
+      // The shared box that renders the masked input; the panels that use it
+      // (a `<SecretInput`) are the ones that owe the user the hint.
+      if (file.endsWith('secret-input.tsx')) continue;
+      const hasPasswordInput =
+        /type\s*=\s*(?:["']password["']|\{[^}]*["']password["'][^}]*\})/.test(source) ||
+        /<SecretInput\b/.test(source);
+      if (!hasPasswordInput) continue;
       if (file.endsWith('server-settings.tsx')) continue;
       expect(source, `${file} must render CredentialStorageHint`).toMatch(
         /<CredentialStorageHint\b/,

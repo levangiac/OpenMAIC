@@ -8,8 +8,8 @@ import { useI18n } from '@/lib/hooks/use-i18n';
 import { PDF_PROVIDERS } from '@/lib/pdf/constants';
 import type { PDFProviderId } from '@/lib/pdf/types';
 import { getFormatLabelsForProviders } from '@/lib/document/mime';
-import { CheckCircle2, Loader2, Zap, XCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { CheckCircle2, Loader2, Zap } from 'lucide-react';
+import { ConnectionTestNotice } from './connection-test-notice';
 import {
   ApiKeyField,
   EndpointServerOnlyHint,
@@ -125,23 +125,7 @@ export function PDFSettings({ view, apply, entry }: ServicePanelProps) {
           )}
 
           {/* Test result message */}
-          {testMessage && (
-            <div
-              className={cn(
-                'rounded-lg p-3 text-sm',
-                testStatus === 'success' &&
-                  'bg-green-50 text-green-700 border border-green-200 dark:bg-green-950/30 dark:text-green-300 dark:border-green-800',
-                testStatus === 'error' &&
-                  'bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/30 dark:text-red-300 dark:border-red-800',
-              )}
-            >
-              <div className="flex items-center gap-2">
-                {testStatus === 'success' && <CheckCircle2 className="h-4 w-4 shrink-0" />}
-                {testStatus === 'error' && <XCircle className="h-4 w-4 shrink-0" />}
-                <span className="break-all">{testMessage}</span>
-              </div>
-            </div>
-          )}
+          <ConnectionTestNotice status={testStatus} message={testMessage} />
         </>
       )}
 

@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { cn } from '@/lib/utils';
+import { ConnectionTestNotice } from './connection-test-notice';
 import { verifySavedModel } from './server-settings';
 
 interface ModelEditDialogProps {
@@ -188,21 +189,7 @@ export function ModelEditDialog({
                 {testStatus === 'testing' ? t('settings.testing') : t('settings.testConnection')}
               </Button>
             </div>
-            {testMessage && (
-              <div
-                className={cn(
-                  'rounded-lg p-3 text-sm',
-                  testStatus === 'success' && 'bg-green-50 text-green-700 border border-green-200',
-                  testStatus === 'error' && 'bg-red-50 text-red-700 border border-red-200',
-                )}
-              >
-                <div className="flex items-start gap-2 flex-wrap">
-                  {testStatus === 'success' && <CheckCircle className="h-4 w-4 mt-0.5 shrink-0" />}
-                  {testStatus === 'error' && <XCircle className="h-4 w-4 mt-0.5 shrink-0" />}
-                  <p className="flex-1 break-words">{testMessage}</p>
-                </div>
-              </div>
-            )}
+            <ConnectionTestNotice status={testStatus} message={testMessage} />
           </div>
 
           {/* Footer */}

@@ -16,8 +16,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import {
   Loader2,
-  CheckCircle2,
-  XCircle,
   RotateCcw,
   Plus,
   Zap,
@@ -33,6 +31,7 @@ import {
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { PROVIDERS, type ProviderId } from '@/lib/ai/providers';
 import type { CatalogueModel } from '@/lib/config/provider-presets';
+import { ConnectionTestNotice } from './connection-test-notice';
 import { formatContextWindow } from './utils';
 import { PROVIDER_SIGNUP_LINKS } from './provider-links';
 import { ModelEditDialog } from './model-edit-dialog';
@@ -242,21 +241,7 @@ export function ProviderConfigPanel({ view, apply, entry }: ServicePanelProps) {
                 )}
               </Button>
             </ApiKeyField>
-            {testMessage && (
-              <div
-                className={cn(
-                  'rounded-lg p-3 text-sm overflow-hidden',
-                  testStatus === 'success' && 'bg-green-50 text-green-700 border border-green-200',
-                  testStatus === 'error' && 'bg-red-50 text-red-700 border border-red-200',
-                )}
-              >
-                <div className="flex items-start gap-2 min-w-0">
-                  {testStatus === 'success' && <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />}
-                  {testStatus === 'error' && <XCircle className="h-4 w-4 mt-0.5 shrink-0" />}
-                  <p className="flex-1 min-w-0 break-all">{testMessage}</p>
-                </div>
-              </div>
-            )}
+            <ConnectionTestNotice status={testStatus} message={testMessage} />
           </div>
 
           {/* API Host */}
