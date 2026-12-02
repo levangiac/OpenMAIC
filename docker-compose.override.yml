@@ -1,0 +1,5 @@
+# Local override: mount the model configuration into the app container.
+services:
+  openmaic:
+    volumes:
+      - ./openmaic.yml:/app/openmaic.yml:ro
