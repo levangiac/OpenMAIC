@@ -84,7 +84,6 @@ export async function startClassicRun(input: {
         }
       : undefined;
   const voice = selectedRunVoice(input.capabilities);
-  const settings = useSettingsStore.getState();
 
   return startGenerationRun({
     requirement: input.requirement,
@@ -94,11 +93,9 @@ export async function startClassicRun(input: {
     agents,
     ...(learnerProfile ? { learnerProfile } : {}),
     ...(voice ? { voice } : {}),
-    // The learner who asked to always review outlines confirms each one; any
-    // other run confirms its own outline on the server after a short pause
-    // (unless the learner opens the review in it), whether or not a page is
-    // open.
-    outlineReview: settings.reviewOutlineEnabled ? 'wait' : 'countdown',
+    // Local tweak: never pause for outline review; the run confirms its own
+    // outline and goes straight on to generating the scenes.
+    outlineReview: 'auto',
   });
 }
 

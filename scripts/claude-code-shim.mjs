@@ -18,6 +18,10 @@ const HOST = '127.0.0.1';
 const MAX_CONCURRENT = Number(process.env.SHIM_CONCURRENCY || 3);
 const TIMEOUT_MS = Number(process.env.SHIM_TIMEOUT_MS || 300_000);
 const TOKEN = process.env.SHIM_TOKEN || ''; // optional bearer check
+// Unset = the CLI's own default. A high effort makes large outputs (interactive
+// scenes) slow enough to hit the app's 300 s per-step deadline.
+const EFFORT = process.env.SHIM_EFFORT || ''; // low | medium | high | xhigh | max
+const FORCE_MODEL = process.env.SHIM_MODEL || ''; // e.g. claude-opus-5-5: overrides the requested model
 const MODELS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'];
 // Neutral cwd so the CLI does not pick up any project CLAUDE.md.
 const CWD = mkdtempSync(join(tmpdir(), 'claude-shim-'));
@@ -66,6 +70,10 @@ function buildPrompt(body) {
         JSON.stringify(rf.json_schema?.schema ?? rf.json_schema ?? {}),
     );
   }
+  // The CLI has no temperature flag, so a high temperature becomes a style hint.
+  if (typeof body.temperature === 'number' && body.temperature >= 0.8) {
+    system.push('Be original and vivid: prefer fresh examples, analogies and varied phrasing over generic wording.');
+  }
   const prompt =
     turns.length === 1 && turns[0].startsWith('User: ')
       ? turns[0].slice(6)
@@ -83,6 +91,7 @@ function runClaude({ system, prompt, model }) {
       'json',
       '--tools',
       '',
+      ...(EFFORT ? ['--effort', EFFORT] : []),
       '--no-session-persistence',
       '--disable-slash-commands',
       '--setting-sources',
@@ -148,7 +157,7 @@ createServer(async (req, res) => {
   } catch {
     return send(res, 400, { error: { message: 'invalid JSON', type: 'invalid_request_error' } });
   }
-  const model = body.model || MODELS[0];
+  const model = FORCE_MODEL || body.model || MODELS[0];
   const { system, prompt } = buildPrompt(body);
   await acquire();
   const started = Date.now();
