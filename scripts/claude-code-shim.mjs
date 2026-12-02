@@ -15,11 +15,11 @@ import { join } from 'node:path';
 
 const PORT = Number(process.env.SHIM_PORT || 8787);
 const HOST = '127.0.0.1';
-const MAX_CONCURRENT = Number(process.env.SHIM_CONCURRENCY || 3);
-const TIMEOUT_MS = Number(process.env.SHIM_TIMEOUT_MS || 300_000);
+const MAX_CONCURRENT = Number(process.env.SHIM_CONCURRENCY || 6); // room for 2 runs x PARALLEL_SCENE_CONCURRENCY=3
+const TIMEOUT_MS = Number(process.env.SHIM_TIMEOUT_MS || 600_000); // matches the app's sceneContent deadline
 const TOKEN = process.env.SHIM_TOKEN || ''; // optional bearer check
 // Unset = the CLI's own default. A high effort makes large outputs (interactive
-// scenes) slow enough to hit the app's 300 s per-step deadline.
+// scenes) slow enough to hit the app's per-step deadline.
 const EFFORT = process.env.SHIM_EFFORT || ''; // low | medium | high | xhigh | max
 const FORCE_MODEL = process.env.SHIM_MODEL || ''; // e.g. claude-opus-5-5: overrides the requested model
 const MODELS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'];
